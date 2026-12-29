@@ -47,22 +47,25 @@ description: 生成横向翻页网页 PPT（单 HTML 文件），含 WebGL 背�
 
 ## 工作流
 
-### Step 0 · 启动前检查更新（必做）
+### Step 0 · 个人版更新检查
 
-每次启动本 Skill 前,先在 Skill 根目录检查 GitHub 上游是否有更新;有更新时先问用户是否要更新,用户确认后再执行更新,然后继续后续流程。
+本地 Skill 使用普通文件夹。不要在安装目录执行 Git 操作、放入 `.git` 或将安装目录链接到仓库。官方来源是 `op7418/guizang-ppt-skill`，个人发布版本取自 `yorhasaber/guizang-ppt-skill` 的 `personal` 分支。
 
-```bash
-git -C "<SKILL_ROOT>" fetch --quiet
-git -C "<SKILL_ROOT>" rev-list --count HEAD..@{u}
-```
-
-如果返回值大于 `0`,告诉用户检测到上游更新数量,询问是否先执行:
+启动时只读检查官方主线相对个人版新增了多少提交。可在安装目录外运行以下命令，也可以通过 GitHub 的分支比较页面查看：
 
 ```bash
-git -C "<SKILL_ROOT>" pull --ff-only
+gh api 'repos/yorhasaber/guizang-ppt-skill/compare/personal...op7418:main' --jq '.ahead_by'
 ```
 
-不要自动更新。用户拒绝时继续使用当前版本;如果网络不可用、没有 upstream 或不是 git 仓库,说明无法检查更新并继续流程。
+结果为 0 时继续使用现有版本。大于 0 时提示官方新增的提交数，用户已明确要求更新时直接进入下方流程，否则先询问。检查失败时说明无法确认更新，继续当前任务。此检查仅比较远端分支，不代表本地文件与个人版完全一致。
+
+用户要求更新时：
+
+1. 先将本地安装目录完整备份到目录外。比较本地文件与更新前的个人版，保留本地特有的修改和额外文件。
+2. 在独立工作目录克隆个人仓库，添加官方仓库作为 `upstream`。获取两边最新状态，仅用快进方式将个人仓库的 `main` 同步到 `upstream/main`。从 `personal` 合并更新后的主线。不要强推、重置个人版或改动提交给官方的功能分支。
+3. 核对合并差异，保留备注双重保存和其他个人改动。若官方已合并同类功能，避免重复实现。遇到无法确定的冲突时暂停发布，保留原安装。
+4. 在工作目录运行 `node scripts/check-presenter-runtime-sync.mjs` 与 `node --test scripts/test-presenter-notes.mjs`，用两套模板检查备注写回、复制改名和翻页。通过后推送个人版。
+5. 从已验证的个人版导出普通文件，按差异更新安装目录，不要直接覆盖整个文件夹。复测失败时从备份还原。报告更新结果与备份位置。
 
 ### Step 1 · 需求澄清(**动手前必做**)
 
